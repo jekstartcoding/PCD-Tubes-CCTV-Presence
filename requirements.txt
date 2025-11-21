@@ -1,0 +1,24 @@
+# Core Framework
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+
+# Computer Vision & ML
+ultralytics>=8.3.0
+opencv-python>=4.10.0
+numpy>=1.24.0,<2.0.0
+onnxruntime>=1.17.0
+
+# Face Recognition (install without build dependencies)
+# NOTE: If insightface fails, see INSTALLATION.md for alternative methods
+insightface>=0.7.3; platform_system != "Windows" or python_version < "3.12"
+
+# Database
+sqlalchemy==2.0.36
+
+# Utilities
+pillow>=10.0.0
+pydantic==2.10.3
+pydantic-settings==2.6.1
+python-dotenv==1.0.1
+requests>=2.32.0

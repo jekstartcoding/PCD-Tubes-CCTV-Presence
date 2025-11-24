@@ -1,0 +1,19 @@
+# Core packages
+# IMPORTANT: NumPy must be <2.0 for dlib compatibility!
+numpy>=1.21.0,<2.0
+opencv-python>=4.8.0,<4.11.0
+pandas>=2.0.0
+
+# Face recognition packages
+# Note: For Windows + Python 3.12, install dlib first using pre-compiled wheel:
+# pip install https://github.com/z-mahmud22/Dlib_Windows_Python3.x/raw/main/dlib-19.24.99-cp312-cp312-win_amd64.whl
+# Then install face-recognition
+dlib>=19.24.0
+face-recognition>=1.3.0
+
+# Installation order for Windows:
+# 1. pip install "numpy<2.0"
+# 2. pip install opencv-python==4.10.0.84
+# 3. pip install pandas
+# 4. pip install https://github.com/z-mahmud22/Dlib_Windows_Python3.x/raw/main/dlib-19.24.99-cp312-cp312-win_amd64.whl
+# 5. pip install face-recognition

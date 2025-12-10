@@ -1,0 +1,3 @@
+name,session,timestamp,status,late_time,image_path,confidence
+muhammad_zaky,check_in,2025-12-07 01:41:30,on_time,,,0.55
+fadilah_akbar,check_in,2025-12-07 10:40:49,late,0 minutes,attendance_images/fadilah_akbar/fadilah_akbar_20251207_104049.jpg,0.59

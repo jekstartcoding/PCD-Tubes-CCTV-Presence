@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple RTSP Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        #videoStream {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-indicator.offline {
+            background: #dc3545;
+            animation: none;
+        }
+
+        .info-text {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 1.5em;
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 Simple RTSP Viewer</h1>
+        <p class="subtitle">Minimal RTSP streaming test - No complexity, just raw video feed</p>
+
+        <div class="video-container">
+            <img id="videoStream" src="/video_feed" alt="RTSP Stream">
+            <div class="loading" id="loading" style="display: none;">
+                <div class="spinner"></div>
+                <div>Connecting to camera...</div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span class="info-text">Stream Active</span>
+            </div>
+            <div class="info-text" id="streamInfo">
+                RTSP: rtsp://admin:admin@192.168.137.100:8554/Streaming/Channels/101
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="fps">--</div>
+                <div class="stat-label">FPS</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="uptime">00:00</div>
+                <div class="stat-label">Uptime</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="resolution">--</div>
+                <div class="stat-label">Resolution</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-primary" onclick="reloadStream()">🔄 Reload Stream</button>
+            <button class="btn-secondary" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        </div>
+    </div>
+
+    <script>
+        const videoStream = document.getElementById('videoStream');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const loadingDiv = document.getElementById('loading');
+        const fpsDisplay = document.getElementById('fps');
+        const uptimeDisplay = document.getElementById('uptime');
+        const resolutionDisplay = document.getElementById('resolution');
+
+        let startTime = Date.now();
+        let frameCount = 0;
+        let lastFpsUpdate = Date.now();
+
+        // Update FPS counter
+        videoStream.addEventListener('load', function() {
+            frameCount++;
+            
+            const now = Date.now();
+            const elapsed = (now - lastFpsUpdate) / 1000;
+            
+            if (elapsed >= 1) {
+                const fps = Math.round(frameCount / elapsed);
+                fpsDisplay.textContent = fps;
+                frameCount = 0;
+                lastFpsUpdate = now;
+            }
+            
+            // Update resolution
+            if (videoStream.naturalWidth && videoStream.naturalHeight) {
+                resolutionDisplay.textContent = `${videoStream.naturalWidth}x${videoStream.naturalHeight}`;
+            }
+        });
+
+        // Show loading on error
+        videoStream.addEventListener('error', function() {
+            statusIndicator.classList.add('offline');
+            loadingDiv.style.display = 'block';
+            console.error('Stream error');
+        });
+
+        // Hide loading on success
+        videoStream.addEventListener('load', function() {
+            statusIndicator.classList.remove('offline');
+            loadingDiv.style.display = 'none';
+        });
+
+        // Update uptime
+        setInterval(function() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            uptimeDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }, 1000);
+
+        // Reload stream
+        function reloadStream() {
+            const src = videoStream.src;
+            videoStream.src = '';
+            setTimeout(() => {
+                videoStream.src = src + '?t=' + Date.now();
+            }, 100);
+        }
+
+        // Fullscreen
+        function toggleFullscreen() {
+            const container = document.querySelector('.video-container');
+            if (!document.fullscreenElement) {
+                container.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        console.log('Simple RTSP Viewer initialized');
+    </script>
+</body>
+</html>

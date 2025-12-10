@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Attendance - Auto Detection v3.0</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <style>
+      body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      .attendance-container {
+        max-width: 1400px;
+        margin: 50px auto;
+        padding: 20px;
+      }
+
+      .card {
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        border: none;
+        background: rgba(255, 255, 255, 0.95);
+      }
+
+      .camera-panel {
+        position: relative;
+        background: #000;
+        border-radius: 15px;
+        overflow: hidden;
+        min-height: 600px;
+      }
+
+      #videoElement {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      #canvasElement {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .overlay-info {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(0, 0, 0, 0.85);
+        color: white;
+        padding: 12px 20px;
+        border-radius: 25px;
+        font-size: 14px;
+        z-index: 10;
+        max-width: 400px;
+      }
+
+      .status-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 8px;
+        animation: pulse 2s infinite;
+      }
+
+      .status-active {
+        background: #28a745;
+      }
+      .status-waiting {
+        background: #ffc107;
+      }
+      .status-processing {
+        background: #17a2b8;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .gesture-prompt {
+        position: absolute;
+        bottom: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(102, 126, 234, 0.95);
+        color: white;
+        padding: 15px 35px;
+        border-radius: 50px;
+        font-size: 16px;
+        font-weight: bold;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        z-index: 15;
+        display: none;
+        animation: fadeIn 0.3s;
+        white-space: nowrap;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateX(-50%) translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
+      }
+
+      .liveness-prompt {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.95);
+        color: white;
+        padding: 40px;
+        border-radius: 20px;
+        text-align: center;
+        min-width: 350px;
+        display: none;
+        z-index: 20;
+      }
+
+      .liveness-prompt h3 {
+        margin: 0 0 20px 0;
+        color: #ffc107;
+      }
+
+      .blink-counter {
+        font-size: 64px;
+        font-weight: bold;
+        color: #28a745;
+        margin: 20px 0;
+      }
+
+      .blink-progress {
+        margin-top: 20px;
+      }
+
+      .cooldown-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 20;
+      }
+
+      .cooldown-content {
+        text-align: center;
+        color: white;
+      }
+
+      .cooldown-timer {
+        font-size: 72px;
+        font-weight: bold;
+        color: #ffc107;
+        margin: 20px 0;
+      }
+
+      .face-counter {
+        position: absolute;
+        top: 70px;
+        left: 10px;
+        background: rgba(102, 126, 234, 0.9);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 25px;
+        font-size: 16px;
+        font-weight: bold;
+        z-index: 10;
+      }
+
+      .fps-counter {
+        position: absolute;
+        top: 120px;
+        left: 10px;
+        background: rgba(0, 0, 0, 0.8);
+        color: #28a745;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-family: monospace;
+        font-size: 13px;
+        z-index: 10;
+      }
+
+      .camera-selector {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 10;
+        min-width: 250px;
+      }
+
+      .camera-selector select {
+        background: rgba(0, 0, 0, 0.85);
+        color: white;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        padding: 10px 15px;
+        border-radius: 10px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .camera-selector select:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .camera-selector label {
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 12px;
+        margin-bottom: 5px;
+        display: block;
+      }
+
+      .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        text-align: center;
+      }
+
+      .stats-card h3 {
+        margin: 0;
+        font-size: 36px;
+        font-weight: bold;
+      }
+
+      .instructions {
+        background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border-left: 4px solid #667eea;
+      }
+
+      .instructions h5 {
+        color: #667eea;
+        margin-bottom: 15px;
+      }
+
+      .instruction-step {
+        padding: 10px 0;
+        border-bottom: 1px solid #e0e0e0;
+      }
+
+      .instruction-step:last-child {
+        border-bottom: none;
+      }
+
+      .instruction-step .step-number {
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        background: #667eea;
+        color: white;
+        border-radius: 50%;
+        text-align: center;
+        line-height: 30px;
+        font-weight: bold;
+        margin-right: 10px;
+      }
+
+      .recent-log {
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .log-item {
+        padding: 15px;
+        margin: 10px 0;
+        border-radius: 10px;
+        background: #f8f9fa;
+        border-left: 4px solid #667eea;
+        transition: all 0.3s;
+      }
+
+      .log-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .log-time {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 5px;
+      }
+
+      .log-name {
+        font-size: 18px;
+        font-weight: bold;
+        color: #333;
+      }
+
+      .log-confidence {
+        display: inline-block;
+        margin-left: 10px;
+        padding: 3px 10px;
+        background: #28a745;
+        color: white;
+        border-radius: 15px;
+        font-size: 12px;
+      }
+
+      .alert-custom {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        z-index: 1000;
+        min-width: 300px;
+        animation: slideIn 0.3s;
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateX(400px);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav
+      class="navbar navbar-expand-lg"
+      style="
+        background: rgba(255, 255, 255, 0.95);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      "
+    >
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/">
+          <i class="fas fa-camera-retro text-primary"></i>
+          <strong>Face Attendance</strong>
+        </a>
+        <div class="navbar-nav ms-auto">
+          <a class="nav-link" href="/"
+            ><i class="fas fa-chart-line"></i> Admin Dashboard</a
+          >
+          <a class="nav-link active" href="/user/attendance"
+            ><i class="fas fa-user-check"></i> Auto Attendance</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <div class="attendance-container">
+      <div class="row">
+        <!-- Camera Panel -->
+        <div class="col-lg-8">
+          <div class="card">
+            <div class="card-body p-0">
+              <div class="camera-panel">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvasElement"></canvas>
+
+                <!-- Camera Selector - Top Right -->
+                <div class="camera-selector">
+                  <label><i class="fas fa-video"></i> Camera Source</label>
+                  <select id="cameraSourceSelect" class="form-select">
+                    <option value="webcam">Loading...</option>
+                  </select>
+                </div>
+
+                <!-- System Status - Top Left -->
+                <div class="overlay-info">
+                  <span
+                    class="status-indicator status-active"
+                    id="statusIndicator"
+                  ></span>
+                  <span id="systemStatus">Initializing...</span>
+                </div>
+
+                <!-- Face Counter - Below System Status -->
+                <div class="face-counter" id="detectedFaces">
+                  <i class="fas fa-users"></i> <span id="faceCount">0</span>
+                </div>
+
+                <!-- FPS Counter - Below Face Counter -->
+                <div class="fps-counter" id="fpsCounter">
+                  <i class="fas fa-tachometer-alt"></i>
+                  <span id="fpsValue">0</span> FPS
+                </div>
+
+                <!-- Gesture Prompt -->
+                <div class="gesture-prompt" id="gesturePrompt">
+                  <i class="fas fa-hand-paper"></i>
+                  <span id="gesturePromptText">Show "High Five" to start attendance!</span>
+                </div>
+
+                <!-- Liveness Detection Prompt -->
+                <div class="liveness-prompt" id="livenessPrompt">
+                  <h3><i class="fas fa-eye"></i> Anti-Spoofing Check</h3>
+                  <p id="livenessInstruction">Please blink your eyes</p>
+                  <div class="blink-counter" id="blinkCounter">0 / 2</div>
+                  <div class="progress blink-progress">
+                    <div
+                      class="progress-bar bg-success progress-bar-striped progress-bar-animated"
+                      id="blinkProgress"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                  <small id="livenessTimer" style="color: #ffc107"></small>
+                </div>
+
+                <!-- Cooldown Overlay -->
+                <div class="cooldown-overlay" id="cooldownOverlay">
+                  <div class="cooldown-content">
+                    <i
+                      class="fas fa-check-circle fa-3x mb-3"
+                      style="color: #28a745"
+                    ></i>
+                    <h3 id="cooldownMessage">Attendance Recorded!</h3>
+                    <div class="cooldown-timer" id="cooldownTimer">3</div>
+                    <p>Preparing for next scan...</p>
+                  </div>
+                </div>
+
+                <!-- Operation Hours Warning Overlay -->
+                <div class="cooldown-overlay" id="operationHoursWarning" style="display: none;">
+                  <div class="cooldown-content">
+                    <i
+                      class="fas fa-clock fa-3x mb-3"
+                      style="color: #ffc107"
+                    ></i>
+                    <h3 style="color: #ffc107;">Outside Operation Hours</h3>
+                    <p style="font-size: 16px; margin: 20px 0;">
+                      <strong>Tidak dapat melakukan presensi</strong><br>
+                      Saat ini di luar jam operasional
+                    </p>
+                    <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; margin: 15px 0;">
+                      <div style="margin-bottom: 10px;">
+                        <strong>Check-in:</strong> <span id="checkinHours">-</span>
+                      </div>
+                      <div>
+                        <strong>Check-out:</strong> <span id="checkoutHours">-</span>
+                      </div>
+                    </div>
+                    <p style="font-size: 14px; color: #ffc107;">
+                      Current Time: <span id="currentTimeDisplay">-</span>
+                    </p>
+                  </div>
+                </div>
+
+                <!-- RTSP Loading Overlay -->
+                <div class="cooldown-overlay" id="rtspLoadingOverlay" style="display: none;">
+                  <div class="cooldown-content">
+                    <div class="spinner-border text-primary" role="status" style="width: 4rem; height: 4rem;">
+                      <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <h3 class="mt-4">Connecting to RTSP Camera...</h3>
+                    <p style="font-size: 14px; color: #ccc;">
+                      Please wait while we establish connection
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info Panel -->
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-body">
+              <h4 class="mb-3">
+                <i class="fas fa-info-circle text-primary"></i>
+                Auto Attendance System
+              </h4>
+
+              <!-- Stats -->
+              <div class="stats-card">
+                <h3 id="todayCount">0</h3>
+                <p>Attendance Today</p>
+              </div>
+
+              <!-- Instructions -->
+              <div class="instructions">
+                <h5><i class="fas fa-list-ol"></i> System Flow</h5>
+                <div class="instruction-step">
+                  <span class="step-number">1</span>
+                  <strong>Camera Active</strong> - Auto detection running
+                </div>
+                <div class="instruction-step">
+                  <span class="step-number">2</span>
+                  <strong>Face Detection</strong> - Bounding box + name shown
+                </div>
+                <div class="instruction-step">
+                  <span class="step-number">3</span>
+                  <strong>High-Five Gesture</strong> - Raise hand to start
+                </div>
+                <div class="instruction-step">
+                  <span class="step-number">4</span>
+                  <strong>Anti-Spoofing</strong> - Blink 2 times (5s)
+                </div>
+                <div class="instruction-step">
+                  <span class="step-number">5</span>
+                  <strong>Success</strong> - Attendance recorded
+                </div>
+                <div class="instruction-step">
+                  <span class="step-number">6</span>
+                  <strong>Cooldown 3s</strong> - System refreshes
+                </div>
+              </div>
+
+              <!-- Activity Log -->
+              <div class="mt-3">
+                <h5><i class="fas fa-history"></i> Recent Activity</h5>
+                <div class="recent-log" id="activityLog">
+                  <p class="text-muted text-center">Waiting for activity...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Container -->
+    <div id="alertContainer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+
+    <script>
+      const socket = io();
+
+      // Elements
+      const videoElement = document.getElementById("videoElement");
+      const canvasElement = document.getElementById("canvasElement");
+      const systemStatus = document.getElementById("systemStatus");
+      const statusIndicator = document.getElementById("statusIndicator");
+      const faceCountElement = document.getElementById("faceCount");
+      const fpsValueElement = document.getElementById("fpsValue");
+      const gesturePrompt = document.getElementById("gesturePrompt");
+      const livenessPrompt = document.getElementById("livenessPrompt");
+      const livenessInstruction = document.getElementById(
+        "livenessInstruction"
+      );
+      const blinkCounter = document.getElementById("blinkCounter");
+      const blinkProgress = document.getElementById("blinkProgress");
+      const livenessTimer = document.getElementById("livenessTimer");
+      const cooldownOverlay = document.getElementById("cooldownOverlay");
+      const cooldownMessage = document.getElementById("cooldownMessage");
+      const cooldownTimer = document.getElementById("cooldownTimer");
+      const todayCount = document.getElementById("todayCount");
+      const activityLog = document.getElementById("activityLog");
+      const alertContainer = document.getElementById("alertContainer");
+
+      // MediaPipe
+      let hands = null;
+      let faceMesh = null;
+      let camera = null;
+
+      // State
+      let currentState = "IDLE"; // IDLE, DETECTING, GESTURE_WAIT, LIVENESS_CHECK, PROCESSING, COOLDOWN
+      let isProcessing = false;
+      let detectionInterval = null;
+      let currentFaces = [];
+      let currentRecognizedFace = null;
+      let attendanceCount = 0;
+
+      // Liveness detection state
+      let livenessCheckActive = false;
+      let faceForLivenessCheck = null; // Store face data during liveness check
+      let blinkCount = 0;
+      let requiredBlinks = 2;
+      let blinkTimeout = 5000;
+      let livenessStartTime = 0;
+      let eyeClosed = false;
+      const EAR_THRESHOLD = 0.21;
+
+      // FPS
+      let lastFrameTime = Date.now();
+      let frameCount = 0;
+      let fps = 0;
+
+      // Settings
+      const DETECTION_INTERVAL = 300; // 300ms for faster detection
+      const COOLDOWN_DURATION = 3000;
+
+      // Load settings
+      async function loadSettings() {
+        try {
+          const response = await fetch("/api/settings");
+          const data = await response.json();
+          if (data.success) {
+            requiredBlinks = data.data.required_blinks || 2;
+            blinkTimeout = (data.data.blink_timeout || 5.0) * 1000;
+          }
+        } catch (error) {
+          console.error("Failed to load settings:", error);
+        }
+      }
+
+      // Calculate Eye Aspect Ratio
+      function calculateEAR(eye) {
+        const A = Math.sqrt(
+          Math.pow(eye[1].x - eye[5].x, 2) + Math.pow(eye[1].y - eye[5].y, 2)
+        );
+        const B = Math.sqrt(
+          Math.pow(eye[2].x - eye[4].x, 2) + Math.pow(eye[2].y - eye[4].y, 2)
+        );
+        const C = Math.sqrt(
+          Math.pow(eye[0].x - eye[3].x, 2) + Math.pow(eye[0].y - eye[3].y, 2)
+        );
+        return (A + B) / (2.0 * C);
+      }
+
+      // Initialize MediaPipe Hands
+      async function initHands() {
+        hands = new Hands({
+          locateFile: (file) =>
+            `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
+        });
+
+        hands.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.7,
+          minTrackingConfidence: 0.7,
+        });
+
+        hands.onResults(onHandsResults);
+      }
+
+      // Initialize MediaPipe Face Mesh
+      async function initFaceMesh() {
+        faceMesh = new FaceMesh({
+          locateFile: (file) =>
+            `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`,
+        });
+
+        faceMesh.setOptions({
+          maxNumFaces: 1,
+          refineLandmarks: true,
+          minDetectionConfidence: 0.5,
+          minTrackingConfidence: 0.5,
+        });
+
+        faceMesh.onResults(onFaceMeshResults);
+      }
+
+      // Hand gesture callback
+      function onHandsResults(results) {
+        if (
+          currentState === "GESTURE_WAIT" &&
+          results.multiHandLandmarks &&
+          results.multiHandLandmarks.length > 0
+        ) {
+          const hand = results.multiHandLandmarks[0];
+          if (checkHighFiveGesture(hand)) {
+            console.log("High-five detected! Starting liveness check...");
+            startLivenessCheck();
+          }
+        }
+      }
+
+      // Check high-five gesture
+      function checkHighFiveGesture(landmarks) {
+        const fingertips = [8, 12, 16, 20];
+        const fingerBases = [5, 9, 13, 17];
+
+        let fingersExtended = 0;
+        for (let i = 0; i < fingertips.length; i++) {
+          if (landmarks[fingertips[i]].y < landmarks[fingerBases[i]].y) {
+            fingersExtended++;
+          }
+        }
+
+        return fingersExtended >= 4;
+      }
+
+      // Face mesh callback for blink detection
+      function onFaceMeshResults(results) {
+        if (
+          !livenessCheckActive ||
+          !results.multiFaceLandmarks ||
+          results.multiFaceLandmarks.length === 0
+        ) {
+          return;
+        }
+
+        const landmarks = results.multiFaceLandmarks[0];
+
+        // Left eye: 33, 160, 158, 133, 153, 144
+        const leftEyePoints = [33, 160, 158, 133, 153, 144].map(
+          (i) => landmarks[i]
+        );
+        // Right eye: 362, 385, 387, 263, 373, 380
+        const rightEyePoints = [362, 385, 387, 263, 373, 380].map(
+          (i) => landmarks[i]
+        );
+
+        const leftEAR = calculateEAR(leftEyePoints);
+        const rightEAR = calculateEAR(rightEyePoints);
+        const avgEAR = (leftEAR + rightEAR) / 2.0;
+
+        // Detect blink
+        if (avgEAR < EAR_THRESHOLD && !eyeClosed) {
+          eyeClosed = true;
+        } else if (avgEAR >= EAR_THRESHOLD && eyeClosed) {
+          eyeClosed = false;
+          blinkCount++;
+          console.log("Blink detected! Count:", blinkCount);
+          updateBlinkUI();
+
+          if (blinkCount >= requiredBlinks) {
+            livenessCheckPassed();
+          }
+        }
+
+        // Check timeout
+        const elapsed = Date.now() - livenessStartTime;
+        const remaining = Math.ceil((blinkTimeout - elapsed) / 1000);
+        livenessTimer.textContent = `Time remaining: ${remaining}s`;
+
+        if (elapsed > blinkTimeout) {
+          livenessCheckFailed("Timeout - Please try again");
+        }
+      }
+
+      // Global variable for current camera source
+      let currentCameraSource = 'webcam';
+      let rtspStreamInterval = null;
+      let latestRTSPImage = null; // Store latest RTSP frame
+
+      // Initialize camera
+      async function initCamera(source = 'webcam') {
+        try {
+          await initHands();
+          await initFaceMesh();
+
+          currentCameraSource = source;
+
+          if (source === 'webcam') {
+            // Use webcam
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: { width: 1280, height: 720 },
+            });
+
+            videoElement.srcObject = stream;
+
+            videoElement.onloadedmetadata = () => {
+              canvasElement.width = videoElement.videoWidth;
+              canvasElement.height = videoElement.videoHeight;
+
+              updateStatus("IDLE", "System Active - Auto Detection");
+
+              // Start detection loops
+              startAutoDetection();
+              requestAnimationFrame(processFrame);
+
+              console.log("Webcam initialized");
+            };
+          } else if (source === 'rtsp') {
+            // Use RTSP stream
+            videoElement.srcObject = null;
+            latestRTSPImage = null; // Reset
+            
+            console.log('[RTSP] Initializing...');
+            
+            // Show loading overlay
+            const loadingOverlay = document.getElementById('rtspLoadingOverlay');
+            loadingOverlay.style.display = 'flex';
+            
+            // Switch to RTSP on backend
+            const switchResponse = await fetch('/api/camera/switch', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ source: 'rtsp' })
+            });
+            
+            const switchResult = await switchResponse.json();
+            
+            if (!switchResult.success) {
+              loadingOverlay.style.display = 'none';
+              throw new Error(switchResult.error || 'Failed to switch to RTSP');
+            }
+            
+            console.log('[RTSP] Backend switched successfully');
+            
+            // Wait for backend to start continuous stream
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            // Start MJPEG stream (returns promise that resolves when first frame loads)
+            const streamStarted = await startRTSPStream();
+            
+            if (!streamStarted) {
+              loadingOverlay.style.display = 'none';
+              console.warn('[RTSP] Stream started but no first frame yet - will continue in background');
+              // Don't throw error, let it continue
+            } else {
+              console.log('[RTSP] First frame received');
+            }
+            
+            // Hide loading overlay
+            loadingOverlay.style.display = 'none';
+            
+            updateStatus("IDLE", "RTSP Stream Active - Auto Detection");
+            
+            // Start detection loops
+            startAutoDetection();
+            requestAnimationFrame(processFrame);
+            
+            console.log("[RTSP] Initialized successfully");
+          }
+        } catch (error) {
+          console.error("Camera error:", error);
+          updateStatus("ERROR", "Camera Error");
+          showAlert("Failed to initialize camera: " + error.message, "danger");
+        }
+      }
+
+      // Start RTSP stream - MJPEG method (like simple server!)
+      // Returns promise that resolves when first frame is loaded
+      function startRTSPStream() {
+        return new Promise((resolve, reject) => {
+          console.log('[RTSP] Starting MJPEG stream (efficient method)...');
+          
+          // Remove old RTSP stream if exists
+          const oldRtspImg = document.getElementById('rtspStream');
+          if (oldRtspImg) {
+            oldRtspImg.remove();
+          }
+          
+          // Use <img> tag with MJPEG stream (like simple server)
+          const rtspImg = document.createElement('img');
+          rtspImg.id = 'rtspStream';
+          rtspImg.style.width = '100%';
+          rtspImg.style.display = 'block';
+          
+          // Set source to MJPEG stream endpoint with timestamp to prevent caching
+          rtspImg.src = '/api/camera/rtsp/stream?t=' + Date.now();
+          
+          // Handle load events
+          let firstFrameReceived = false;
+          let resolved = false;
+          
+          // Timeout after 5 seconds
+          const timeout = setTimeout(() => {
+            if (!resolved) {
+              resolved = true;
+              console.warn('[RTSP] First frame timeout - continuing anyway');
+              resolve(false); // Resolve with false, but don't reject
+            }
+          }, 5000);
+          
+          rtspImg.onload = function() {
+            if (!firstFrameReceived) {
+              firstFrameReceived = true;
+              console.log('[RTSP] MJPEG stream connected successfully!');
+              console.log('[RTSP] Image dimensions:', rtspImg.naturalWidth, 'x', rtspImg.naturalHeight);
+              
+              // Update canvas size only once
+              if (canvasElement.width === 0 || canvasElement.height === 0) {
+                canvasElement.width = rtspImg.naturalWidth || 640;
+                canvasElement.height = rtspImg.naturalHeight || 480;
+                console.log('[RTSP] Canvas initialized to:', canvasElement.width, 'x', canvasElement.height);
+              }
+              
+              // Resolve promise on first frame
+              if (!resolved) {
+                resolved = true;
+                clearTimeout(timeout);
+                resolve(true);
+              }
+            }
+            
+            // ✅ IMPORTANT: Always update latestRTSPImage reference for face detection
+            latestRTSPImage = rtspImg;
+            
+            // ✅ Debug: Log every 60 frames (roughly every 2 seconds at 30fps)
+            if (frameCount % 60 === 0) {
+              console.log('[RTSP] Frame updated - naturalWidth:', rtspImg.naturalWidth, 
+                          'naturalHeight:', rtspImg.naturalHeight,
+                          'complete:', rtspImg.complete);
+            }
+          };
+          
+          rtspImg.onerror = function(error) {
+            console.error('[RTSP] MJPEG stream error:', error);
+            // Don't reject, just warn - stream might recover
+            if (!resolved) {
+              resolved = true;
+              clearTimeout(timeout);
+              resolve(false);
+            }
+          };
+          
+          // Add to video container (replace video element)
+          videoElement.style.display = 'none';
+          videoElement.parentElement.appendChild(rtspImg);
+          
+          // ✅ Set latestRTSPImage immediately so face detection can start
+          latestRTSPImage = rtspImg;
+          
+          console.log('[RTSP] MJPEG stream started - efficient like simple server!');
+        });
+      }
+
+      // Stop RTSP stream
+      function stopRTSPStream() {
+        console.log('[RTSP] Stopping stream...');
+        
+        if (rtspStreamInterval) {
+          clearInterval(rtspStreamInterval);
+          rtspStreamInterval = null;
+        }
+        
+        // Remove RTSP image element
+        const rtspImg = document.getElementById('rtspStream');
+        if (rtspImg) {
+          rtspImg.src = ''; // Stop loading stream
+          rtspImg.remove();
+          console.log('[RTSP] Image element removed');
+        }
+        
+        latestRTSPImage = null; // Clear stored image
+        
+        // Also stop RTSP on backend
+        fetch('/api/camera/rtsp/stop', { method: 'POST' })
+          .then(() => console.log('[RTSP] Backend stream stopped'))
+          .catch(err => console.error('[RTSP] Error stopping backend:', err));
+      }
+
+      // Camera source change handler
+      async function handleCameraSourceChange(e) {
+        const source = e.target.value;
+        
+        console.log('Switching camera source to:', source);
+        showAlert('Switching camera source...', 'info');
+        
+        // Stop current camera
+        if (videoElement.srcObject) {
+          videoElement.srcObject.getTracks().forEach(track => track.stop());
+          videoElement.srcObject = null;
+          console.log('[Webcam] Tracks stopped');
+        }
+        
+        // Stop RTSP stream if active
+        if (currentCameraSource === 'rtsp') {
+          stopRTSPStream();
+        }
+        
+        // Reset video element visibility
+        videoElement.style.display = 'block';
+        
+        // Clear detection interval
+        if (detectionInterval) {
+          clearInterval(detectionInterval);
+          detectionInterval = null;
+        }
+        
+        // Reset state
+        currentState = 'IDLE';
+        currentFaces = [];
+        currentRecognizedFace = null;
+        latestRTSPImage = null;
+        
+        // Clear canvas
+        const ctx = canvasElement.getContext('2d');
+        ctx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+        
+        // Initialize new camera
+        try {
+          await initCamera(source);
+          showAlert('Camera source switched successfully!', 'success');
+        } catch (error) {
+          console.error('Failed to switch camera:', error);
+          showAlert('Failed to switch camera: ' + error.message, 'danger');
+        }
+      }
+
+      // Load available camera sources
+      async function loadCameraSources() {
+        try {
+          const response = await fetch('/api/camera/sources');
+          const result = await response.json();
+          
+          if (result.success && result.sources) {
+            const select = document.getElementById('cameraSourceSelect');
+            if (select) {
+              select.innerHTML = '';
+              
+              result.sources.forEach(source => {
+                const option = document.createElement('option');
+                option.value = source.id;
+                option.textContent = source.name;
+                if (source.type === 'rtsp') {
+                  option.textContent += ` (${source.url})`;
+                }
+                select.appendChild(option);
+              });
+              
+              // Set current source
+              select.value = result.current || 'webcam';
+              currentCameraSource = result.current || 'webcam';
+              
+              // Add event listener
+              select.addEventListener('change', handleCameraSourceChange);
+            }
+          }
+        } catch (error) {
+          console.error('Error loading camera sources:', error);
+        }
+      }
+
+
+      // Process frame for hand/face detection
+      async function processFrame() {
+        if (currentState === "GESTURE_WAIT") {
+          // ⚠️ SKIP hand detection for RTSP sources - only use webcam for gesture detection
+          if (currentCameraSource === 'rtsp') {
+            console.log('📹 RTSP source detected - skipping hand gesture detection (use webcam for gestures)');
+            // For RTSP, automatically proceed to liveness check after showing gesture screen briefly
+            // This prevents MediaPipe Hands errors with RTSP streams
+          } else if (videoElement && videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+            // ✅ Only use hand detection for webcam
+            try {
+              await hands.send({ image: videoElement });
+            } catch (error) {
+              console.error('Error sending video to hands detection:', error);
+            }
+          }
+        } else if (currentState === "LIVENESS_CHECK") {
+          // Use appropriate source based on camera type
+          if (currentCameraSource === 'rtsp' && latestRTSPImage) {
+            // ✅ Get actual dimensions
+            const imgWidth = latestRTSPImage.naturalWidth || latestRTSPImage.width || 640;
+            const imgHeight = latestRTSPImage.naturalHeight || latestRTSPImage.height || 480;
+            
+            // Validate RTSP image dimensions before using
+            if (imgWidth > 0 && imgHeight > 0 && latestRTSPImage.complete) {
+              try {
+                // Create temporary canvas for MediaPipe from RTSP image
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = imgWidth;
+                tempCanvas.height = imgHeight;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(latestRTSPImage, 0, 0, imgWidth, imgHeight);
+                await faceMesh.send({ image: tempCanvas });
+              } catch (error) {
+                console.error('Error sending RTSP frame to face mesh:', error);
+              }
+            } else {
+              console.warn('RTSP image not ready for face mesh detection');
+            }
+          } else if (videoElement && videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+            // Validate video element dimensions before using
+            try {
+              await faceMesh.send({ image: videoElement });
+            } catch (error) {
+              console.error('Error sending video to face mesh:', error);
+            }
+          }
+        }
+
+        // Redraw bounding boxes every frame if faces exist (for better visibility)
+        if (
+          currentFaces.length > 0 &&
+          (currentState === "IDLE" ||
+            currentState === "DETECTING" ||
+            currentState === "GESTURE_WAIT")
+        ) {
+          drawBoundingBoxes(currentFaces);
+        }
+
+        // FPS calculation
+        frameCount++;
+        const now = Date.now();
+        if (now - lastFrameTime >= 1000) {
+          fps = frameCount;
+          frameCount = 0;
+          lastFrameTime = now;
+          fpsValueElement.textContent = fps;
+        }
+
+        requestAnimationFrame(processFrame);
+      }
+
+      // Start auto face detection
+      function startAutoDetection() {
+        detectionInterval = setInterval(async () => {
+          if (
+            currentState === "IDLE" ||
+            currentState === "DETECTING" ||
+            currentState === "GESTURE_WAIT"
+          ) {
+            await detectAndDrawFaces();
+          }
+        }, DETECTION_INTERVAL);
+      }
+
+      // Detect and draw faces
+      async function detectAndDrawFaces() {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        
+        // Handle different camera sources
+        if (currentCameraSource === 'rtsp') {
+          // For RTSP, use the stored latest image
+          if (!latestRTSPImage) {
+            console.log('Waiting for RTSP frame...');
+            return;
+          }
+          
+          // ✅ Get actual rendered dimensions, not just natural dimensions
+          const imgWidth = latestRTSPImage.naturalWidth || latestRTSPImage.width || 640;
+          const imgHeight = latestRTSPImage.naturalHeight || latestRTSPImage.height || 480;
+          
+          // Validate RTSP image dimensions
+          if (imgWidth <= 0 || imgHeight <= 0) {
+            console.warn('RTSP image has invalid dimensions:', imgWidth, 'x', imgHeight);
+            return;
+          }
+          
+          canvas.width = imgWidth;
+          canvas.height = imgHeight;
+          
+          // ✅ Wait a bit if image is not fully loaded
+          if (!latestRTSPImage.complete) {
+            console.log('RTSP image not fully loaded yet, waiting...');
+            return;
+          }
+          
+          try {
+            ctx.drawImage(latestRTSPImage, 0, 0, imgWidth, imgHeight);
+          } catch (error) {
+            console.error('Cannot draw RTSP image to canvas:', error);
+            return;
+          }
+        } else {
+          // For webcam, use video element
+          if (!videoElement || videoElement.videoWidth === 0 || videoElement.videoHeight === 0) {
+            console.log('Video not ready yet');
+            return;
+          }
+          
+          canvas.width = videoElement.videoWidth;
+          canvas.height = videoElement.videoHeight;
+          
+          try {
+            ctx.drawImage(videoElement, 0, 0);
+          } catch (error) {
+            console.error('Cannot draw video to canvas:', error);
+            return;
+          }
+        }
+        
+        // Final validation of canvas dimensions
+        if (canvas.width <= 0 || canvas.height <= 0) {
+          console.warn('Canvas has invalid dimensions:', canvas.width, 'x', canvas.height);
+          return;
+        }
+
+        canvas.toBlob(
+          async (blob) => {
+            // Check if blob is valid
+            if (!blob) {
+              console.error('Failed to create blob from canvas');
+              return;
+            }
+
+            const formData = new FormData();
+            formData.append("image", blob, "frame.jpg");
+
+            // ✅ Debug: Log face recognition attempts (every 10 frames)
+            if (frameCount % 10 === 0) {
+              console.log(`[${currentCameraSource.toUpperCase()}] Sending frame for recognition...`);
+            }
+
+            try {
+              const response = await fetch("/api/camera/recognize", {
+                method: "POST",
+                body: formData,
+              });
+
+              const data = await response.json();
+
+              // ✅ Debug: Log recognition results
+              if (data.success && data.results.length > 0) {
+                if (frameCount % 10 === 0) {
+                  console.log(`[${currentCameraSource.toUpperCase()}] Faces detected:`, data.results.length);
+                  data.results.forEach((face, idx) => {
+                    console.log(`  Face ${idx + 1}: ${face.name} (confidence: ${(face.confidence * 100).toFixed(1)}%)`);
+                  });
+                }
+              }
+
+              // Check operation hours
+              if (data.operation_hours) {
+                updateOperationHoursDisplay(data.operation_hours);
+              }
+
+              if (data.success && data.results.length > 0) {
+                currentFaces = data.results;
+                drawBoundingBoxes(currentFaces);
+                faceCountElement.textContent = currentFaces.length;
+
+                // Find recognized face - UPDATE CONTINUOUSLY, not just in IDLE
+                const recognizedFace = currentFaces.find(
+                  (f) => f.name !== "Unknown"
+                );
+
+                if (recognizedFace) {
+                  // If new person detected, update current face
+                  if (
+                    !currentRecognizedFace ||
+                    currentRecognizedFace.name !== recognizedFace.name
+                  ) {
+                    console.log("New face detected:", recognizedFace.name);
+                    currentRecognizedFace = recognizedFace;
+
+                    // Only change state to GESTURE_WAIT if in IDLE
+                    if (currentState === "IDLE") {
+                      updateStatus(
+                        "GESTURE_WAIT",
+                        `Face Detected: ${recognizedFace.name}`
+                      );
+                      
+                      // 🔧 Update gesture prompt based on camera source
+                      const gesturePromptText = document.getElementById('gesturePromptText');
+                      if (currentCameraSource === 'rtsp') {
+                        gesturePromptText.innerHTML = '<i class="fas fa-video"></i> RTSP Mode - Starting liveness check...';
+                        gesturePrompt.style.display = "block";
+                        
+                        console.log('📹 RTSP detected - auto-skipping gesture wait, starting liveness check...');
+                        setTimeout(() => {
+                          startLivenessCheck();
+                        }, 2000); // Give 2 seconds to show the detected face
+                      } else {
+                        gesturePromptText.textContent = 'Show "High Five" to start attendance!';
+                        gesturePrompt.style.display = "block";
+                      }
+                    } else if (currentState === "GESTURE_WAIT") {
+                      // Update status message with new name
+                      updateStatus(
+                        "GESTURE_WAIT",
+                        `Face Detected: ${recognizedFace.name}`
+                      );
+                    }
+                  }
+                }
+              } else {
+                currentFaces = [];
+                // Don't reset currentRecognizedFace during liveness check
+                if (!livenessCheckActive) {
+                  currentRecognizedFace = null;
+                }
+                clearCanvas();
+                faceCountElement.textContent = "0";
+
+                if (currentState === "GESTURE_WAIT") {
+                  updateStatus("IDLE", "System Active - Auto Detection");
+                  gesturePrompt.style.display = "none";
+                }
+              }
+            } catch (error) {
+              console.error("Detection error:", error);
+            }
+          },
+          "image/jpeg",
+          0.85
+        );
+      }
+
+      // Update operation hours display
+      function updateOperationHoursDisplay(operationHours) {
+        const warningOverlay = document.getElementById('operationHoursWarning');
+        
+        if (!operationHours.is_operation_hours) {
+          // Outside operation hours - show warning
+          if (warningOverlay) {
+            document.getElementById('checkinHours').textContent = 
+              `${operationHours.check_in_start} - ${operationHours.check_in_end}`;
+            document.getElementById('checkoutHours').textContent = 
+              `${operationHours.check_out_start} - ${operationHours.check_out_end}`;
+            document.getElementById('currentTimeDisplay').textContent = 
+              operationHours.current_time;
+            
+            warningOverlay.style.display = 'flex';
+          }
+        } else {
+          // Inside operation hours - hide warning
+          if (warningOverlay) {
+            warningOverlay.style.display = 'none';
+          }
+        }
+      }
+
+      // Draw bounding boxes
+      function drawBoundingBoxes(faces) {
+        const ctx = canvasElement.getContext("2d");
+        ctx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+        // console.log("Drawing boxes for", faces.length, "faces"); // Reduced logging
+
+        faces.forEach((face) => {
+          if (face.face_location) {
+            const [top, right, bottom, left] = face.face_location;
+
+            // Use canvas dimensions directly (already set to match video)
+            const scaleX = canvasElement.width / videoElement.videoWidth;
+            const scaleY = canvasElement.height / videoElement.videoHeight;
+
+            const x = left * scaleX;
+            const y = top * scaleY;
+            const width = (right - left) * scaleX;
+            const height = (bottom - top) * scaleY;
+
+            // Draw box with glow effect for better visibility
+            ctx.strokeStyle = face.name === "Unknown" ? "#dc3545" : "#28a745";
+            ctx.lineWidth = 3;
+            ctx.shadowColor = face.name === "Unknown" ? "#dc3545" : "#28a745";
+            ctx.shadowBlur = 10;
+            ctx.strokeRect(x, y, width, height);
+            ctx.shadowBlur = 0; // Reset shadow
+
+            // Draw label background
+            const label = `${face.name} (${(face.confidence * 100).toFixed(
+              1
+            )}%)`;
+            ctx.font = "bold 16px Arial";
+            const textWidth = ctx.measureText(label).width;
+
+            ctx.fillStyle = face.name === "Unknown" ? "#dc3545" : "#28a745";
+            ctx.fillRect(x, y - 30, textWidth + 20, 30);
+
+            // Draw label text
+            ctx.fillStyle = "white";
+            ctx.fillText(label, x + 10, y - 8);
+          }
+        });
+      }
+
+      // Clear canvas
+      function clearCanvas() {
+        const ctx = canvasElement.getContext("2d");
+        ctx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+      }
+
+      // Update status
+      function updateStatus(state, message) {
+        currentState = state;
+        systemStatus.textContent = message;
+
+        statusIndicator.className = "status-indicator";
+        if (
+          state === "IDLE" ||
+          state === "DETECTING" ||
+          state === "GESTURE_WAIT"
+        ) {
+          statusIndicator.classList.add("status-active");
+        } else if (state === "LIVENESS_CHECK" || state === "PROCESSING") {
+          statusIndicator.classList.add("status-processing");
+        }
+      }
+
+      // Start liveness check
+      function startLivenessCheck() {
+        updateStatus("LIVENESS_CHECK", "Anti-Spoofing Check");
+        gesturePrompt.style.display = "none";
+        livenessPrompt.style.display = "block";
+
+        livenessCheckActive = true;
+        // Store current face data for attendance recording
+        faceForLivenessCheck = currentRecognizedFace ? {...currentRecognizedFace} : null;
+        blinkCount = 0;
+        eyeClosed = false;
+        livenessStartTime = Date.now();
+
+        updateBlinkUI();
+        livenessInstruction.textContent = `Please blink ${requiredBlinks} times`;
+      }
+
+      // Update blink UI
+      function updateBlinkUI() {
+        blinkCounter.textContent = `${blinkCount} / ${requiredBlinks}`;
+        const progress = (blinkCount / requiredBlinks) * 100;
+        blinkProgress.style.width = progress + "%";
+      }
+
+      // Liveness check passed
+      function livenessCheckPassed() {
+        livenessCheckActive = false;
+        livenessPrompt.style.display = "none";
+
+        console.log("✓ Liveness check passed! Recording attendance...");
+        console.log("Face for liveness check:", faceForLivenessCheck);
+        recordAttendance();
+      }
+
+      // Liveness check failed
+      function livenessCheckFailed(message) {
+        livenessCheckActive = false;
+        livenessPrompt.style.display = "none";
+        faceForLivenessCheck = null; // Clear stored face
+
+        showAlert(message, "warning");
+        updateStatus(
+          "GESTURE_WAIT",
+          `Face Detected: ${currentRecognizedFace ? currentRecognizedFace.name : 'Unknown'}`
+        );
+        gesturePrompt.style.display = "block";
+      }
+
+      // Record attendance
+      async function recordAttendance() {
+        const faceToRecord = faceForLivenessCheck || currentRecognizedFace;
+        
+        if (!faceToRecord) {
+          console.error("No recognized face to record");
+          faceForLivenessCheck = null; // Clear stored face
+          return;
+        }
+
+        // Check if can record attendance (operation hours & already recorded)
+        if (faceToRecord.can_record_attendance === false) {
+          console.log("Cannot record attendance:", faceToRecord.attendance_message);
+          showAlert(
+            faceToRecord.attendance_message || "Cannot record attendance at this time",
+            "warning"
+          );
+          
+          // If outside operation hours, show the warning overlay
+          if (faceToRecord.attendance_message && faceToRecord.attendance_message.includes("Outside operation hours")) {
+            const warningOverlay = document.getElementById('operationHoursWarning');
+            if (warningOverlay) {
+              warningOverlay.style.display = 'flex';
+            }
+          }
+          
+          faceForLivenessCheck = null;
+          updateStatus("IDLE", "System Active - Auto Detection");
+          return;
+        }
+
+        updateStatus("PROCESSING", "Recording Attendance...");
+        console.log(
+          "Starting attendance recording for:",
+          faceToRecord.name
+        );
+
+        try {
+          // Capture current frame as image
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          
+          // Handle different camera sources
+          if (currentCameraSource === 'rtsp') {
+            // For RTSP, use the stored latest image
+            if (!latestRTSPImage) {
+              throw new Error('No RTSP frame available');
+            }
+            canvas.width = latestRTSPImage.width;
+            canvas.height = latestRTSPImage.height;
+            ctx.drawImage(latestRTSPImage, 0, 0);
+          } else {
+            // For webcam, use video element
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+            ctx.drawImage(videoElement, 0, 0);
+          }
+
+          // Convert canvas to blob
+          const blob = await new Promise((resolve) =>
+            canvas.toBlob(resolve, "image/jpeg", 0.9)
+          );
+
+          // Create FormData with image and attendance info
+          const formData = new FormData();
+          formData.append(
+            "image",
+            blob,
+            `${faceToRecord.name}_${Date.now()}.jpg`
+          );
+          formData.append("name", faceToRecord.name);
+          formData.append("confidence", faceToRecord.confidence);
+
+          console.log("Sending attendance record with image...");
+
+          const response = await fetch("/api/attendance/record", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+          console.log("Attendance response:", data);
+
+          if (data.success) {
+            console.log("✓ Attendance recorded successfully");
+            showAlert(
+              `✓ Attendance recorded for ${faceToRecord.name}!`,
+              "success"
+            );
+
+            // Add to activity log
+            addLogEntry(
+              faceToRecord.name,
+              faceToRecord.confidence,
+              true
+            );
+
+            // Update counter
+            attendanceCount++;
+            todayCount.textContent = attendanceCount;
+
+            // Show success in cooldown
+            cooldownMessage.textContent = `Attendance Recorded: ${faceToRecord.name}`;
+            faceForLivenessCheck = null; // Clear stored face
+            startCooldown();
+          } else {
+            if (data.error && data.error.includes("already recorded")) {
+              console.log("Already recorded today");
+              showAlert(
+                `${faceToRecord.name} already recorded today`,
+                "info"
+              );
+              addLogEntry(
+                faceToRecord.name,
+                faceToRecord.confidence,
+                false
+              );
+              cooldownMessage.textContent = "Already Recorded Today";
+              faceForLivenessCheck = null; // Clear stored face
+              startCooldown();
+            } else {
+              console.error("Record failed:", data.error);
+              showAlert(data.error || "Failed to record", "warning");
+              faceForLivenessCheck = null; // Clear stored face
+              updateStatus(
+                "GESTURE_WAIT",
+                `Face Detected: ${faceToRecord.name}`
+              );
+              gesturePrompt.style.display = "block";
+            }
+          }
+        } catch (error) {
+          console.error("Record error:", error);
+          showAlert("Failed to record attendance", "danger");
+          faceForLivenessCheck = null; // Clear stored face
+          updateStatus(
+            "GESTURE_WAIT",
+            `Face Detected: ${faceToRecord.name}`
+          );
+          gesturePrompt.style.display = "block";
+        }
+      }
+
+      // Start cooldown
+      function startCooldown() {
+        updateStatus("COOLDOWN", "Cooldown - Refreshing...");
+        cooldownOverlay.style.display = "flex";
+
+        let countdown = 3;
+        cooldownTimer.textContent = countdown;
+
+        const interval = setInterval(() => {
+          countdown--;
+          cooldownTimer.textContent = countdown;
+
+          if (countdown <= 0) {
+            clearInterval(interval);
+            endCooldown();
+          }
+        }, 1000);
+      }
+
+      // End cooldown
+      function endCooldown() {
+        cooldownOverlay.style.display = "none";
+        currentRecognizedFace = null;
+        currentFaces = [];
+        clearCanvas();
+        updateStatus("IDLE", "System Active - Auto Detection");
+      }
+
+      // Add log entry
+      function addLogEntry(name, confidence, success) {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("en-US", { hour12: false });
+        const dateStr = now.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        });
+
+        const statusBadge = success
+          ? '<span class="badge bg-success ms-2">✓ Recorded</span>'
+          : '<span class="badge bg-warning ms-2">⚠ Already Recorded</span>';
+
+        const logHTML = `
+                <div class="log-item" style="animation: slideIn 0.3s;">
+                    <div class="log-time">
+                        <i class="fas fa-calendar-day"></i> ${dateStr} - ${timeStr}
+                    </div>
+                    <div class="log-name">
+                        <i class="fas fa-user"></i> ${name}
+                        <span class="log-confidence">${(
+                          confidence * 100
+                        ).toFixed(1)}%</span>
+                        ${statusBadge}
+                    </div>
+                </div>
+            `;
+
+        console.log(
+          "Adding log entry:",
+          name,
+          success ? "Recorded" : "Already Recorded"
+        );
+
+        // Remove "Waiting for activity" message if exists
+        const emptyMessage = activityLog.querySelector(".text-muted");
+        if (emptyMessage) {
+          activityLog.innerHTML = "";
+        }
+
+        // Add new entry at the top
+        activityLog.insertAdjacentHTML("afterbegin", logHTML);
+
+        // Limit to 10 entries
+        const items = activityLog.querySelectorAll(".log-item");
+        if (items.length > 10) {
+          items[items.length - 1].remove();
+        }
+      }
+
+      // Show alert
+      function showAlert(message, type = "info") {
+        const alertHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show alert-custom" role="alert">
+                    <i class="fas fa-${
+                      type === "success"
+                        ? "check-circle"
+                        : type === "danger"
+                        ? "exclamation-circle"
+                        : "info-circle"
+                    }"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+
+        const alertDiv = document.createElement("div");
+        alertDiv.innerHTML = alertHTML;
+        alertContainer.appendChild(alertDiv.firstElementChild);
+
+        setTimeout(() => {
+          const alert = alertContainer.querySelector(".alert");
+          if (alert) alert.remove();
+        }, 5000);
+      }
+
+      // Load today's count
+      async function loadTodayCount() {
+        try {
+          const response = await fetch("/api/attendance/today");
+          const data = await response.json();
+          if (data.success) {
+            attendanceCount = data.count || 0;
+            todayCount.textContent = attendanceCount;
+          }
+        } catch (error) {
+          console.error("Failed to load today count:", error);
+        }
+      }
+
+      // Socket.IO
+      socket.on("connect", () => console.log("Connected to server"));
+      socket.on("new_attendance", (data) => {
+        console.log("New attendance broadcast:", data);
+        attendanceCount++;
+        todayCount.textContent = attendanceCount;
+      });
+
+      // Initialize
+      window.addEventListener("load", async () => {
+        await loadCameraSources(); // Load camera sources first
+        await loadSettings();
+        await loadTodayCount();
+        await initCamera(currentCameraSource); // Use selected source
+      });
+
+      window.addEventListener("beforeunload", () => {
+        if (detectionInterval) clearInterval(detectionInterval);
+      });
+    </script>
+  </body>
+</html>

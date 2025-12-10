@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>People Management V2 - Face Recognition</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --light-bg: #f9fafb;
+        }
+
+        body {
+            background-color: var(--light-bg);
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #6366f1 100%);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Person Card Styles */
+        .person-card {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            height: 100%;
+            position: relative;
+        }
+
+        .person-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-color: var(--primary-color);
+        }
+
+        .person-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #6366f1 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0 auto 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .person-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .person-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            color: #1f2937;
+        }
+
+        .person-stats {
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        .person-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .person-actions .btn {
+            flex: 1;
+            font-size: 0.875rem;
+        }
+
+        /* Add Person Card */
+        .add-person-card {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #6366f1 100%);
+            border: 3px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+        }
+
+        .add-person-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .add-person-card i {
+            font-size: 4rem;
+            color: white;
+            margin-bottom: 1rem;
+        }
+
+        .add-person-card p {
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        /* Photo Gallery */
+        .photo-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .photo-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .photo-item:hover {
+            border-color: var(--primary-color);
+            transform: scale(1.05);
+        }
+
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-delete-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .photo-item:hover .photo-delete-btn {
+            opacity: 1;
+        }
+
+        .add-photo-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--light-bg);
+            border: 2px dashed #9ca3af;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .add-photo-item:hover {
+            border-color: var(--primary-color);
+            background: #e0e7ff;
+        }
+
+        .add-photo-item i {
+            font-size: 2rem;
+            color: #6b7280;
+            margin-bottom: 0.5rem;
+        }
+
+        .add-photo-item span {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        /* Search Box */
+        .search-box {
+            max-width: 400px;
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #6b7280;
+        }
+
+        .loading i {
+            font-size: 3rem;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #6b7280;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Build Encodings Section */
+        .build-encodings-card {
+            background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .build-encodings-card h5 {
+            margin-bottom: 0.5rem;
+        }
+
+        .build-encodings-card p {
+            margin-bottom: 1rem;
+            opacity: 0.9;
+        }
+
+        .progress {
+            height: 25px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .progress-bar {
+            background: var(--success-color);
+            font-weight: 600;
+        }
+
+        /* Modal Styles */
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #6366f1 100%);
+            color: white;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .modal-header .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        .upload-zone {
+            border: 2px dashed #9ca3af;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--light-bg);
+        }
+
+        .upload-zone:hover {
+            border-color: var(--primary-color);
+            background: #e0e7ff;
+        }
+
+        .upload-zone i {
+            font-size: 3rem;
+            color: #9ca3af;
+            margin-bottom: 1rem;
+        }
+
+        .photo-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-dark navbar-expand-lg mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-user-check me-2"></i>
+                Face Recognition Attendance
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="fas fa-home me-1"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/attendance">
+                            <i class="fas fa-list me-1"></i> Attendance
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/people">
+                            <i class="fas fa-users me-1"></i> People
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/statistics">
+                            <i class="fas fa-chart-bar me-1"></i> Statistics
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/settings">
+                            <i class="fas fa-cog me-1"></i> Settings
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid px-4">
+        <!-- Build Encodings Card -->
+        <div class="build-encodings-card" id="buildEncodingsCard" style="display: none;">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h5>
+                        <i class="fas fa-cogs me-2"></i>
+                        Building Face Encodings...
+                    </h5>
+                    <p class="mb-0">Please wait while we process the face encodings. This may take a few minutes.</p>
+                </div>
+                <button class="btn btn-light btn-sm" onclick="cancelBuildEncodings()">Cancel</button>
+            </div>
+            <div class="progress">
+                <div class="progress-bar" id="buildProgress" role="progressbar" style="width: 0%">0%</div>
+            </div>
+            <div class="mt-2 small" id="buildStatus">Initializing...</div>
+        </div>
+
+        <!-- Header Section -->
+        <div class="content-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4>
+                        <i class="fas fa-users me-2 text-primary"></i>
+                        People Management
+                    </h4>
+                    <p class="text-muted mb-0">Manage registered people and their photos</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <div class="badge bg-primary fs-6">
+                        <i class="fas fa-user me-1"></i>
+                        <span id="totalPeople">0</span> People
+                    </div>
+                    <button class="btn btn-success" onclick="showBuildEncodingsModal()">
+                        <i class="fas fa-sync-alt me-2"></i>
+                        Rebuild Encodings
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Box -->
+            <div class="search-box">
+                <input
+                    type="text"
+                    class="form-control"
+                    id="searchBox"
+                    placeholder="🔍 Search people..."
+                />
+            </div>
+        </div>
+
+        <!-- People Grid -->
+        <div id="peopleContainer" class="row">
+            <div class="col-12">
+                <div class="loading">
+                    <i class="fas fa-spinner"></i>
+                    <p class="mt-3">Loading people...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Person Modal -->
+    <div class="modal fade" id="addPersonModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-user-plus me-2"></i>
+                        Add New Person
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addPersonForm">
+                        <div class="mb-3">
+                            <label class="form-label">Person Name <span class="text-danger">*</span></label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="personName"
+                                placeholder="e.g., John Doe"
+                                required
+                            />
+                            <small class="text-muted">Use underscore or space to separate names</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Upload Photos <span class="text-danger">*</span></label>
+                            <div class="upload-zone" onclick="document.getElementById('personPhotos').click()">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p class="mb-1">Click to upload photos</p>
+                                <small class="text-muted">Select multiple photos (at least 5 recommended)</small>
+                            </div>
+                            <input
+                                type="file"
+                                class="d-none"
+                                id="personPhotos"
+                                multiple
+                                accept="image/*"
+                                onchange="previewPersonPhotos()"
+                            />
+                            <div id="photoPreviewContainer" class="photo-gallery"></div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addPerson()">
+                        <i class="fas fa-plus me-2"></i>
+                        Add Person
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Person Detail Modal -->
+    <div class="modal fade" id="personDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-user me-2"></i>
+                        <span id="modalPersonName"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="person-avatar" id="modalPersonAvatar"></div>
+                        </div>
+                        <div class="col-md-9">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <h6 class="text-muted mb-1">Total Photos</h6>
+                                    <p class="h5 mb-0" id="modalTotalPhotos">--</p>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <h6 class="text-muted mb-1">Last Check-in</h6>
+                                    <p class="mb-0" id="modalLastCheckin">--</p>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <h6 class="text-muted mb-1">Check-ins (30d)</h6>
+                                    <p class="h5 mb-0" id="modalCheckinsCount">--</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0">
+                            <i class="fas fa-images me-2"></i>
+                            Photo Gallery
+                        </h6>
+                        <button class="btn btn-sm btn-primary" onclick="showAddPhotoModal()">
+                            <i class="fas fa-plus me-2"></i>
+                            Add Photos
+                        </button>
+                    </div>
+
+                    <div id="modalPhotoGallery" class="photo-gallery">
+                        <div class="text-center w-100 text-muted">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            Loading photos...
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" onclick="deletePerson()">
+                        <i class="fas fa-trash me-2"></i>
+                        Delete Person
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Photo Modal -->
+    <div class="modal fade" id="addPhotoModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-image me-2"></i>
+                        Add Photos to <span id="addPhotoPersonName"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="upload-zone" onclick="document.getElementById('newPhotos').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p class="mb-1">Click to upload photos</p>
+                        <small class="text-muted">Select one or more photos</small>
+                    </div>
+                    <input
+                        type="file"
+                        class="d-none"
+                        id="newPhotos"
+                        multiple
+                        accept="image/*"
+                        onchange="previewNewPhotos()"
+                    />
+                    <div id="newPhotoPreviewContainer" class="photo-gallery"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="uploadNewPhotos()">
+                        <i class="fas fa-upload me-2"></i>
+                        Upload Photos
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Build Encodings Confirmation Modal -->
+    <div class="modal fade" id="buildEncodingsModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-sync-alt me-2"></i>
+                        Rebuild Face Encodings
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Important:</strong> This process will rebuild all face encodings from scratch.
+                        It may take several minutes depending on the number of people and photos.
+                    </div>
+                    <p>Do you want to continue?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-success" onclick="buildEncodings()">
+                        <i class="fas fa-cogs me-2"></i>
+                        Start Building
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Photo View Modal -->
+    <div class="modal fade" id="photoViewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Photo View</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="photoViewImage" class="img-fluid" style="max-height: 70vh;" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- People Management JS -->
+    <script src="{{ url_for('static', filename='js/people_v2.js') }}"></script>
+</body>
+</html>

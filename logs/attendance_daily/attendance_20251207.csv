@@ -1,0 +1,5 @@
+name,session,timestamp,status,late_time,image_path,confidence
+muhammad_zaky,check_in,2025-12-07 02:50:49,late,50 minutes,attendance_images/muhammad_zaky/muhammad_zaky_20251207_025049.jpg,0.44
+fadilah_akbar,check_in,2025-12-07 11:13:37,on_time,,attendance_images/fadilah_akbar/fadilah_akbar_20251207_111337.jpg,0.56
+fadilah_akbar,check_out,2025-12-07 11:36:11,on_time,,attendance_images/fadilah_akbar/fadilah_akbar_20251207_113611.jpg,0.59
+muhammad_zaky,check_out,2025-12-07 21:54:13,on_time,,attendance_images/muhammad_zaky/muhammad_zaky_20251207_215413.jpg,0.59

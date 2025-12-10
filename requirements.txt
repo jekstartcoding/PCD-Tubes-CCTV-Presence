@@ -1,0 +1,66 @@
+# Face Recognition Attendance System - Complete Requirements
+# Supports both CPU and GPU modes
+
+# ============================================
+# CORE PACKAGES (Required for all modes)
+# ============================================
+# IMPORTANT: NumPy must be <2.0 for dlib compatibility!
+numpy>=1.21.0,<2.0
+opencv-python>=4.8.0,<4.11.0
+pandas>=2.0.0
+
+# Face recognition packages
+# Note: For Windows + Python 3.12, install dlib first using pre-compiled wheel:
+# pip install https://github.com/z-mahmud22/Dlib_Windows_Python3.x/raw/main/dlib-19.24.99-cp312-cp312-win_amd64.whl
+# dlib>=19.24.0
+# face-recognition>=1.3.0
+
+# Required for face_recognition_models package resources
+# setuptools>=65.0.0
+
+# ============================================
+# GPU ACCELERATION (Optional - for better FPS)
+# ============================================
+# Install for GPU mode (30+ FPS vs 10-15 FPS CPU)
+mediapipe>=0.10.0          # Google MediaPipe for fast GPU face detection
+
+# ============================================
+# OPTIONAL PACKAGES (Advanced features)
+# ============================================
+# Uncomment if needed:
+
+# ============================================
+# WEB DASHBOARD (REQUIRED)
+# ============================================
+flask>=3.1.0
+flask-cors>=4.0.0
+flask-socketio>=5.5.0
+python-socketio>=5.11.0
+python-engineio>=4.9.0
+openpyxl>=3.0.0            # For Excel export
+
+# For GUI desktop application (OPTIONAL):
+# PyQt5>=5.15.0
+
+# For anti-spoofing (liveness detection):
+scipy>=1.10.0
+
+# For YOLOv8 detection (ultra-fast alternative):
+# ultralytics>=8.0.0
+
+# For ONNX Runtime GPU optimization:
+# onnxruntime-gpu>=1.16.0    # NVIDIA GPU with CUDA
+# onnxruntime>=1.16.0        # CPU/Universal
+
+# ============================================
+# INSTALLATION GUIDE
+# ============================================
+# For Windows + Python 3.12:
+# 1. pip install "numpy<2.0"
+# 2. pip install opencv-python pandas
+# 3. pip install https://github.com/z-mahmud22/Dlib_Windows_Python3.x/raw/main/dlib-19.24.99-cp312-cp312-win_amd64.whl
+# 4. pip install face-recognition setuptools
+# 5. pip install mediapipe  # For GPU acceleration
+#
+# Quick install:
+# pip install -r requirements.txt
